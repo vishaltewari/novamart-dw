@@ -200,7 +200,7 @@ class CustomerETL(BaseETL):
             for r in df.itertuples(index=False):
                 cursor.execute(
                     """
-                    SELECT customer_key, city, loyalty_tier
+                    SELECT customer_key, full_name, email, city, loyalty_tier
                     FROM Dim_Customer
                     WHERE customer_id = %s AND is_current = TRUE
                     """,
@@ -231,6 +231,17 @@ class CustomerETL(BaseETL):
                         VALUES (%s, %s, %s, %s, %s, %s, %s, NULL, TRUE)
                         """,
                         (int(r.customer_id), r.full_name, r.email, r.city, r.loyalty_tier, r.signup_date, today),
+                    )
+                    loaded += 1
+                elif existing["full_name"] != r.full_name or existing["email"] != r.email:
+                    # SCD Type 1: overwrite non-analytical attributes in place
+                    cursor.execute(
+                        """
+                        UPDATE Dim_Customer
+                        SET full_name = %s, email = %s
+                        WHERE customer_key = %s
+                        """,
+                        (r.full_name, r.email, existing["customer_key"]),
                     )
                     loaded += 1
 

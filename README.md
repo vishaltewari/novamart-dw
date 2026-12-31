@@ -126,7 +126,27 @@ Open `sql/03_analytics_queries.sql` in **MySQL Workbench** against `novamart_dw`
 3. **Customer Spending Tiers** (`Gold`, `Silver`, `Bronze` via `CASE`)
 4. **Weekend vs. Weekday Performance** (Order Volume, Units Sold, Revenue, AOV)
 
-### 9. Verify SCD Type 2 History Tracking (Optional)
+### 9. Verify SCD Type 1 In-Place Updates (Optional)
+Non-analytical attributes (`full_name` and `email`) use **SCD Type 1** to overwrite existing values in place without creating duplicate historical rows:
+
+1. Update **only** `full_name` or `email` in `novamart_oltp.Customers`:
+   ```sql
+   UPDATE novamart_oltp.Customers
+   SET full_name = 'SCD1 Test Name',
+       email = 'scd1.test@example.com'
+   WHERE customer_id = 1;
+2. Re-run `python src/main.py`.
+3. Query `novamart_dw.Dim_Customer`:
+   ```sql
+   SELECT customer_key, customer_id, full_name, city, loyalty_tier,
+       effective_date, end_date, is_current
+   FROM novamart_dw.Dim_Customer
+   WHERE customer_id = 1
+   ORDER BY customer_key;
+   ```
+   You will see the updated full_name and email on the existing active row (`is_current = 1`) with the same customer_key and no new historical row created.
+
+### 10. Verify SCD Type 2 History Tracking (Optional)
 1. Update a customer's `city` or `loyalty_tier` in `novamart_oltp.Customers`:
    ```sql
    UPDATE novamart_oltp.Customers
